@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_55f75091622becdb49603c385edf3e06 {
+                    position: relative;
+                    width: 100.0%;
+                    height: 100.0%;
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>#map {
+                position:absolute;
+                top:0;
+                bottom:0;
+                right:0;
+                left:0;
+                }
+            </style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+</head>
+<body>
+    
+    
+            <div class="folium-map" id="map_55f75091622becdb49603c385edf3e06" ></div>
+        
+
+<!-- === Başlangıç: ÖNLEMLER script'i (ekle: </body> kapanmadan hemen önce) === -->
+<script>
+(function(){
+  const precautions = {
+    "Muğla": [
+      "Ateş yakmayın; piknik alanlarında ateş yasağına uyun.",
+      "Kuru otlardan uzak durun; sigara izmariti atmayın.",
+      "Yangın görürsen hemen 112'yi arayın ve konumu bildirin.",
+      "Mümkünse araçları yangına engel oluşturmayacak şekilde park edin."
+    ],
+    "İzmir": [
+      "Ormanlık alanlarda kamp kurarken yetkili izin alın.",
+      "Yangın söndürücü veya su kabı bulundurun.",
+      "Rüzgârli günlerde açık ateşten kaçının.",
+      "Acil durumda yerel toplanma alanlarına gidin."
+    ],
+    "Antalya": [
+      "Araç egzozunu kuru otlardan uzak tutun.",
+      "Bahçe veya tarla temizliğinde ateş yakmayın.",
+      "Duman veya alev görürseniz hemen yetkilileri bilgilendirin."
+    ],
+    "GENEL": [
+      "Ateş yakmayın; piknik ateşi kurmayın.",
+      "Sigara izmaritlerini güvenli yere atın veya söndürün.",
+      "Yangın/duman görürseniz 112'yi arayın.",
+      "Yangın alanından uzaklaşın ve yetkililerin talimatlarını izleyin."
+    ]
+  };
+
+  function makePrecautionHtml(list){
+    let html = "<hr><strong>Önlemler:</strong><ul style='margin:6px 0 6px 18px;padding:0;'>";
+    list.forEach(function(item){
+      html += "<li style='margin-bottom:6px;'>" + item + "</li>";
+    });
+    html += "</ul>";
+    return html;
+  }
+
+  function enhanceExistingPopups(){
+    const popupContents = document.querySelectorAll(".leaflet-popup-content");
+    if(!popupContents || popupContents.length === 0){
+      // try alternative selectors commonly used
+      const alt = document.querySelectorAll(".popup, .map-popup, .popup-content, .info");
+      if(!alt || alt.length === 0){
+        // no popups found yet
+        return;
+      } else {
+        alt.forEach(function(node){ tryAdd(node); });
+        return;
+      }
+    }
+    popupContents.forEach(function(node){
+      tryAdd(node);
+    });
+
+    function tryAdd(node){
+      try {
+        const text = node.innerText || "";
+        let matchedProvince = null;
+        for(let key in precautions){
+          if(key === "GENEL") continue;
+          if(text.indexOf(key) !== -1){
+            matchedProvince = key;
+            break;
+          }
+        }
+        const list = matchedProvince ? precautions[matchedProvince] : precautions["GENEL"];
+        if(node.querySelector && node.querySelector(".precautions-added")) return;
+        const div = document.createElement("div");
+        div.className = "precautions-added";
+        div.innerHTML = makePrecautionHtml(list) + "<p style='margin:0;font-size:12px;color:#555;'>İhbar: <a href='tel:112'>112</a> veya <a href='https://www.afad.gov.tr' target='_blank'>AFAD</a></p>";
+        node.appendChild(div);
+      } catch(e){
+        console.error("Popup güncelleme hatası:", e);
+      }
+    }
+  }
+
+  function observePopupsAndEnhance(){
+    enhanceExistingPopups();
+    const target = document.body;
+    const observer = new MutationObserver(function(mutations){
+      enhanceExistingPopups();
+    });
+    observer.observe(target, {childList: true, subtree: true});
+    setTimeout(enhanceExistingPopups, 1200);
+    setTimeout(enhanceExistingPopups, 3000);
+  }
+
+  if(document.readyState === "complete" || document.readyState === "interactive"){
+    observePopupsAndEnhance();
+  } else {
+    document.addEventListener("DOMContentLoaded", observePopupsAndEnhance);
+  }
+
+})();
+</script>
+<!-- === Bitiş: ÖNLEMLER script'i === -->
+</body>
+<script>
+    
+    
+            var map_55f75091622becdb49603c385edf3e06 = L.map(
+                "map_55f75091622becdb49603c385edf3e06",
+                {
+                    center: [39.0, 35.0],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 6,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+
+            
+
+        
+    
+            var tile_layer_7a8376df32c6b1fb8c5e92eb6e7836c1 = L.tileLayer(
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+  "minZoom": 0,
+  "maxZoom": 19,
+  "maxNativeZoom": 19,
+  "noWrap": false,
+  "attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_7a8376df32c6b1fb8c5e92eb6e7836c1.addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+            var circle_marker_0c6c315abc13545c84cde053cebfb2d7 = L.circleMarker(
+                [37.2153, 28.3636],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "red", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 13.58, "stroke": true, "weight": 3}
+            ).addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+        var popup_2ff930ceea8dbb7d010bef0097ac2ed7 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_08d113ec90e39f7ea17b1e855352a5c6 = $(`<div id="html_08d113ec90e39f7ea17b1e855352a5c6" style="width: 100.0%; height: 100.0%;">Muğla | Yangın: 2716 | Temmuz: 33.4°C</div>`)[0];
+                popup_2ff930ceea8dbb7d010bef0097ac2ed7.setContent(html_08d113ec90e39f7ea17b1e855352a5c6);
+            
+        
+
+        circle_marker_0c6c315abc13545c84cde053cebfb2d7.bindPopup(popup_2ff930ceea8dbb7d010bef0097ac2ed7)
+        ;
+
+        
+    
+    
+            var circle_marker_6bc26d35520e1022438739f35160cab0 = L.circleMarker(
+                [36.8841, 30.7056],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "red", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 12.23, "stroke": true, "weight": 3}
+            ).addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+        var popup_2cf763fe638d88a18cd3833e1d3cffb4 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_3fafde659dafecf64854866239cbb944 = $(`<div id="html_3fafde659dafecf64854866239cbb944" style="width: 100.0%; height: 100.0%;">Antalya | Yangın: 2446 | Temmuz: 34.8°C</div>`)[0];
+                popup_2cf763fe638d88a18cd3833e1d3cffb4.setContent(html_3fafde659dafecf64854866239cbb944);
+            
+        
+
+        circle_marker_6bc26d35520e1022438739f35160cab0.bindPopup(popup_2cf763fe638d88a18cd3833e1d3cffb4)
+        ;
+
+        
+    
+    
+            var circle_marker_435c1c5fab844e1471ff1f04a21562cf = L.circleMarker(
+                [38.4192, 27.1287],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "red", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 8.245, "stroke": true, "weight": 3}
+            ).addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+        var popup_417f152ba5c723d3f64f672b9a3b744f = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_f73650688312a3378b799fc3d1829ef3 = $(`<div id="html_f73650688312a3378b799fc3d1829ef3" style="width: 100.0%; height: 100.0%;">İzmir | Yangın: 1649 | Temmuz: 33.6°C</div>`)[0];
+                popup_417f152ba5c723d3f64f672b9a3b744f.setContent(html_f73650688312a3378b799fc3d1829ef3);
+            
+        
+
+        circle_marker_435c1c5fab844e1471ff1f04a21562cf.bindPopup(popup_417f152ba5c723d3f64f672b9a3b744f)
+        ;
+
+        
+    
+    
+            var circle_marker_4344041af3617c8fbb0a269a2193f2e6 = L.circleMarker(
+                [41.0082, 28.9784],
+                {"bubblingMouseEvents": true, "color": "orange", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "orange", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 7.465, "stroke": true, "weight": 3}
+            ).addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+        var popup_570a79c63a340f1d67688de2e9d4e08d = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_41600bd54635b3788d51c2bd79584034 = $(`<div id="html_41600bd54635b3788d51c2bd79584034" style="width: 100.0%; height: 100.0%;">İstanbul | Yangın: 1493 | Temmuz: 28.5°C</div>`)[0];
+                popup_570a79c63a340f1d67688de2e9d4e08d.setContent(html_41600bd54635b3788d51c2bd79584034);
+            
+        
+
+        circle_marker_4344041af3617c8fbb0a269a2193f2e6.bindPopup(popup_570a79c63a340f1d67688de2e9d4e08d)
+        ;
+
+        
+    
+    
+            var circle_marker_bc7ac9234744bf679d6cb29678b7e60b = L.circleMarker(
+                [37.0, 35.3213],
+                {"bubblingMouseEvents": true, "color": "orange", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "orange", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 5.43, "stroke": true, "weight": 3}
+            ).addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+        var popup_29257c804365ba6df8c83a6261e98a43 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_9bfb90a1e5890c95dd208a580d3ed402 = $(`<div id="html_9bfb90a1e5890c95dd208a580d3ed402" style="width: 100.0%; height: 100.0%;">Adana | Yangın: 1086 | Temmuz: 33.7°C</div>`)[0];
+                popup_29257c804365ba6df8c83a6261e98a43.setContent(html_9bfb90a1e5890c95dd208a580d3ed402);
+            
+        
+
+        circle_marker_bc7ac9234744bf679d6cb29678b7e60b.bindPopup(popup_29257c804365ba6df8c83a6261e98a43)
+        ;
+
+        
+    
+    
+            var circle_marker_90cad1f782b2a73215a3a9e3efdfa552 = L.circleMarker(
+                [38.6191, 27.4289],
+                {"bubblingMouseEvents": true, "color": "orange", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "orange", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4.81, "stroke": true, "weight": 3}
+            ).addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+        var popup_5ca5780e59825de0f7af4ba3f2f8af86 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_92441331bf49f85226d49929df4fcbaa = $(`<div id="html_92441331bf49f85226d49929df4fcbaa" style="width: 100.0%; height: 100.0%;">Manisa | Yangın: 962 | Temmuz: 34.2°C</div>`)[0];
+                popup_5ca5780e59825de0f7af4ba3f2f8af86.setContent(html_92441331bf49f85226d49929df4fcbaa);
+            
+        
+
+        circle_marker_90cad1f782b2a73215a3a9e3efdfa552.bindPopup(popup_5ca5780e59825de0f7af4ba3f2f8af86)
+        ;
+
+        
+    
+    
+            var circle_marker_a81e0dc373fb82e41efc4b4023fa3386 = L.circleMarker(
+                [36.4018, 36.3498],
+                {"bubblingMouseEvents": true, "color": "orange", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "orange", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4.745, "stroke": true, "weight": 3}
+            ).addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+        var popup_3c6427b058bfebf002f1c11690de2036 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_3a83419cfddabc2916d851a40e530832 = $(`<div id="html_3a83419cfddabc2916d851a40e530832" style="width: 100.0%; height: 100.0%;">Hatay | Yangın: 949 | Temmuz: 28.8°C</div>`)[0];
+                popup_3c6427b058bfebf002f1c11690de2036.setContent(html_3a83419cfddabc2916d851a40e530832);
+            
+        
+
+        circle_marker_a81e0dc373fb82e41efc4b4023fa3386.bindPopup(popup_3c6427b058bfebf002f1c11690de2036)
+        ;
+
+        
+    
+    
+            var circle_marker_d5b01ee2395fd6167b7bb257b1faf30f = L.circleMarker(
+                [36.8, 34.6333],
+                {"bubblingMouseEvents": true, "color": "orange", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "orange", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 4.54, "stroke": true, "weight": 3}
+            ).addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+        var popup_32c9bb1c542f63ab3fb309ab410168ca = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_44222691f1af059c8058621aba3af8a1 = $(`<div id="html_44222691f1af059c8058621aba3af8a1" style="width: 100.0%; height: 100.0%;">Mersin | Yangın: 908 | Temmuz: 31.8°C</div>`)[0];
+                popup_32c9bb1c542f63ab3fb309ab410168ca.setContent(html_44222691f1af059c8058621aba3af8a1);
+            
+        
+
+        circle_marker_d5b01ee2395fd6167b7bb257b1faf30f.bindPopup(popup_32c9bb1c542f63ab3fb309ab410168ca)
+        ;
+
+        
+    
+    
+            var circle_marker_1226151816ae5df8589793804bd79297 = L.circleMarker(
+                [41.3887, 33.7827],
+                {"bubblingMouseEvents": true, "color": "orange", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "orange", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 3.75, "stroke": true, "weight": 3}
+            ).addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+        var popup_263af7ad73832c79e42741b511d80d08 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_ebcecb4456a3eebd28bee8b2200bedb8 = $(`<div id="html_ebcecb4456a3eebd28bee8b2200bedb8" style="width: 100.0%; height: 100.0%;">Kastamonu | Yangın: 750 | Temmuz: 23.3°C</div>`)[0];
+                popup_263af7ad73832c79e42741b511d80d08.setContent(html_ebcecb4456a3eebd28bee8b2200bedb8);
+            
+        
+
+        circle_marker_1226151816ae5df8589793804bd79297.bindPopup(popup_263af7ad73832c79e42741b511d80d08)
+        ;
+
+        
+    
+    
+            var circle_marker_94a6726d844848100fca6512a5f97b28 = L.circleMarker(
+                [37.5736, 36.9371],
+                {"bubblingMouseEvents": true, "color": "orange", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "orange", "fillOpacity": 0.8, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 3.275, "stroke": true, "weight": 3}
+            ).addTo(map_55f75091622becdb49603c385edf3e06);
+        
+    
+        var popup_7c17279a2f678c539140c49c026183c4 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_92d38a290a4c6384bdbd0387447ccbee = $(`<div id="html_92d38a290a4c6384bdbd0387447ccbee" style="width: 100.0%; height: 100.0%;">Kahramanmaraş | Yangın: 655 | Temmuz: 31.9°C</div>`)[0];
+                popup_7c17279a2f678c539140c49c026183c4.setContent(html_92d38a290a4c6384bdbd0387447ccbee);
+            
+        
+
+        circle_marker_94a6726d844848100fca6512a5f97b28.bindPopup(popup_7c17279a2f678c539140c49c026183c4)
+        ;
+
+        
+    
+</script>
+</html>
